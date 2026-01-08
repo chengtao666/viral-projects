@@ -2,13 +2,84 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>The Matrix 2.0 - Depth Rain</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matrix Rain Console</title>
     <style>
-        body { margin: 0; overflow: hidden; background: #050505; }
+        body { margin: 0; overflow: hidden; background: #000; font-family: monospace; }
         canvas { display: block; }
+
+        /* 控制台 UI */
+        .console-ui {
+            position: fixed;
+            top: 20px; left: 20px;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .input-group {
+            display: flex;
+            background: rgba(0, 50, 0, 0.8);
+            border: 1px solid #00ff00;
+            border-radius: 4px;
+            padding: 5px;
+            backdrop-filter: blur(5px);
+        }
+
+        input {
+            background: transparent;
+            border: none;
+            color: #00ff00;
+            font-family: monospace;
+            outline: none;
+            width: 150px;
+            font-size: 14px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            background: rgba(0, 20, 0, 0.8);
+            border: 1px solid #005500;
+            color: #008800;
+            padding: 8px 12px;
+            cursor: pointer;
+            font-family: monospace;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            font-size: 12px;
+            border-radius: 4px;
+        }
+        .btn:hover { background: #003300; color: #00ff00; border-color: #00ff00; }
+        .btn.active { background: #330000; border-color: red; color: red; }
+        
+        .home-btn { 
+            position: fixed; top: 20px; right: 20px; 
+            background: rgba(255,255,255,0.1); color: white; border-radius: 50%;
+            width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;
+            text-decoration: none; border: 1px solid rgba(255,255,255,0.2);
+        }
     </style>
 </head>
 <body>
+
+    <a href="../index.html" class="home-btn">↩</a>
+
+    <div class="console-ui">
+        <div class="input-group">
+            <span>> </span>
+            <input type="text" id="custom-text" placeholder="TYPE MESSAGE..." maxlength="10">
+        </div>
+        <div class="btn-group">
+            <button class="btn" id="hack-btn">HACK_MODE</button>
+            <button class="btn" id="fs-btn">[FULLSCREEN]</button>
+        </div>
+    </div>
+
     <canvas id="canvas"></canvas>
 
     <script>
@@ -16,19 +87,22 @@
         const ctx = canvas.getContext('2d');
         let width, height;
 
+        // 字符集
         const katakana = 'アァカサタナハマヤャラワガザダバパイィキシチニヒミリヰギジヂビピウゥクスツヌフムユュルグズブヅプエェケセテネヘメレヱゲゼデベペオォコソトノホモヨョロヲゴゾドボポヴッン';
         const latin = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
         const nums = '0123456789';
-        const alphabet = katakana + latin + nums;
+        let charSet = katakana + latin + nums;
+        
+        // 状态
+        let hackMode = false;
+        let customMessage = "";
 
-        // 3D 层次配置
         const layers = [
-            { speed: 0.5, scale: 0.8, color: '#003300', blur: 0 }, // 远景
-            { speed: 1.0, scale: 1.2, color: '#008800', blur: 0 }, // 中景
-            { speed: 2.5, scale: 2.0, color: '#00ff00', blur: 4 }  // 近景 (带辉光)
+            { speed: 0.5, scale: 0.8, color: '#003300', blur: 0 },
+            { speed: 1.0, scale: 1.2, color: '#008800', blur: 0 },
+            { speed: 2.0, scale: 1.8, color: '#00ff00', blur: 4 } 
         ];
         
-        // 每一层都有自己的一套雨滴
         let rainLayers = [];
 
         function resize() {
@@ -44,58 +118,79 @@
                 const columns = Math.ceil(width / fontSize);
                 const drops = [];
                 for (let x = 0; x < columns; x++) {
-                    drops[x] = Math.random() * -100; // 随机初始高度
+                    drops[x] = Math.random() * -100;
                 }
-                rainLayers.push({
-                    drops: drops,
-                    fontSize: fontSize,
-                    layer: layer
-                });
+                rainLayers.push({ drops, fontSize, layer });
             });
         }
 
         window.addEventListener('resize', resize);
         resize();
 
+        // 交互逻辑
+        document.getElementById('custom-text').addEventListener('input', (e) => {
+            customMessage = e.target.value.toUpperCase().replace(/\s/g, '');
+        });
+
+        document.getElementById('hack-btn').onclick = function() {
+            hackMode = !hackMode;
+            this.classList.toggle('active');
+            this.innerText = hackMode ? "SYSTEM_FAILURE" : "HACK_MODE";
+        };
+
+        document.getElementById('fs-btn').onclick = () => {
+             if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+             else if (document.exitFullscreen) document.exitFullscreen();
+        };
+
         function draw() {
-            // 背景淡出，制造残影
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+            // 背景
+            ctx.fillStyle = hackMode ? 'rgba(20, 0, 0, 0.1)' : 'rgba(0, 0, 0, 0.1)';
             ctx.fillRect(0, 0, width, height);
 
             rainLayers.forEach(rain => {
                 const { drops, fontSize, layer } = rain;
 
-                // 设置该层的样式
-                ctx.fillStyle = layer.color;
+                // 颜色处理
+                let baseColor = hackMode ? '#ff0000' : layer.color;
+                let highlightColor = hackMode ? '#ffff00' : '#ffffff';
+
                 ctx.font = fontSize + 'px monospace';
                 
-                // 简单的发光模拟 (Canvas Shadow) - 仅对近景开启以节省性能
                 if(layer.blur > 0) {
                     ctx.shadowBlur = layer.blur;
-                    ctx.shadowColor = layer.color;
+                    ctx.shadowColor = baseColor;
                 } else {
                     ctx.shadowBlur = 0;
                 }
 
                 for (let i = 0; i < drops.length; i++) {
-                    const text = alphabet.charAt(Math.floor(Math.random() * alphabet.length));
+                    // 如果有自定义文字，优先使用
+                    let char;
+                    if (customMessage.length > 0 && Math.random() > 0.8) {
+                        char = customMessage.charAt(Math.floor(Math.random() * customMessage.length));
+                    } else {
+                        char = charSet.charAt(Math.floor(Math.random() * charSet.length));
+                    }
+
                     const x = i * fontSize;
                     const y = drops[i] * fontSize;
 
-                    ctx.fillText(text, x, y);
-
-                    // 偶尔让字符变白，模拟高亮闪烁
-                    if (Math.random() > 0.99) {
-                        ctx.fillStyle = '#fff';
-                        ctx.fillText(text, x, y);
-                        ctx.fillStyle = layer.color; // 恢复绿色
+                    // 绘制字符
+                    // 随机高亮
+                    if (Math.random() > 0.98) {
+                        ctx.fillStyle = highlightColor;
+                    } else {
+                        ctx.fillStyle = baseColor;
                     }
 
+                    ctx.fillText(char, x, y);
+
+                    // 循环
                     if (y > height && Math.random() > 0.975) {
                         drops[i] = 0;
                     }
-
-                    drops[i] += layer.speed;
+                    drops[i] += layer.speed * (hackMode ? 2 : 1); // 黑客模式下雨更快
                 }
             });
 

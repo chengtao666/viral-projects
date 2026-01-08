@@ -2,23 +2,76 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Neon Flow - Satisfying Visuals</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Neon Fluid Pro</title>
     <style>
-        body { margin: 0; overflow: hidden; background: black; }
-        canvas { display: block; filter: contrast(1.5); } /* 增加对比度，让颜色更爆 */
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { margin: 0; overflow: hidden; background: #000; font-family: 'Segoe UI', sans-serif; }
+        canvas { display: block; }
+        
+        /* 毛玻璃 UI */
+        .ui-layer {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            gap: 15px;
+            z-index: 100;
+        }
+        
+        .btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+        .btn:hover { background: rgba(255, 255, 255, 0.25); transform: scale(1.1); }
+        .btn:active { transform: scale(0.95); }
+        .btn svg { width: 20px; height: 20px; fill: currentColor; }
+
+        .home-btn { position: fixed; top: 20px; left: 20px; z-index: 100; }
+
         #tips {
             position: absolute;
-            top: 50%; left: 50%;
-            transform: translate(-50%, -50%);
-            color: rgba(255,255,255,0.3);
-            font-family: sans-serif;
+            bottom: 30px; left: 0; width: 100%;
+            text-align: center;
+            color: rgba(255,255,255,0.4);
             pointer-events: none;
-            mix-blend-mode: difference;
+            font-size: 14px;
+            letter-spacing: 1px;
         }
     </style>
 </head>
 <body>
-    <div id="tips">Move Mouse / Touch to Paint</div>
+
+    <!-- 返回主页 -->
+    <a href="../index.html" class="btn home-btn" title="Back">
+        <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+    </a>
+
+    <!-- 控制面板 -->
+    <div class="ui-layer">
+        <button class="btn" id="auto-btn" title="Auto Mode">
+            <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>
+        </button>
+        <button class="btn" id="clear-btn" title="Clear">
+            <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+        <button class="btn" id="fullscreen-btn" title="Fullscreen">
+            <svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+        </button>
+    </div>
+
+    <div id="tips">Drag to Draw / Click Auto</div>
     <canvas id="canvas"></canvas>
 
     <script>
@@ -27,10 +80,8 @@
         let width, height;
         let particles = [];
         let hue = 0;
+        let autoMode = false;
         
-        // 鼠标位置
-        let mouse = { x: undefined, y: undefined };
-
         function resize() {
             width = canvas.width = window.innerWidth;
             height = canvas.height = window.innerHeight;
@@ -38,40 +89,19 @@
         window.addEventListener('resize', resize);
         resize();
 
-        // 交互监听
-        window.addEventListener('mousemove', function(e){
-            mouse.x = e.x;
-            mouse.y = e.y;
-            // 每次移动产生多个粒子
-            for(let i=0; i<5; i++){
-                particles.push(new Particle());
-            }
-        });
-
-        window.addEventListener('touchmove', function(e){
-            mouse.x = e.touches[0].clientX;
-            mouse.y = e.touches[0].clientY;
-            for(let i=0; i<5; i++){
-                particles.push(new Particle());
-            }
-        });
-
         class Particle {
-            constructor(){
-                this.x = mouse.x;
-                this.y = mouse.y;
-                // 随机大小
-                this.size = Math.random() * 15 + 1;
-                // 随机速度 (爆发感)
-                this.speedX = Math.random() * 3 - 1.5;
-                this.speedY = Math.random() * 3 - 1.5;
-                this.color = 'hsl(' + hue + ', 100%, 50%)';
+            constructor(x, y){
+                this.x = x;
+                this.y = y;
+                this.size = Math.random() * 20 + 5;
+                this.speedX = Math.random() * 4 - 2;
+                this.speedY = Math.random() * 4 - 2;
+                this.color = 'hsl(' + hue + ', 100%, 60%)';
             }
             update(){
                 this.x += this.speedX;
                 this.y += this.speedY;
-                // 粒子慢慢变小
-                if (this.size > 0.2) this.size -= 0.1;
+                if (this.size > 0.2) this.size -= 0.5; // 消失得更快一点
             }
             draw(){
                 ctx.fillStyle = this.color;
@@ -81,46 +111,74 @@
             }
         }
 
+        function createParticles(x, y, count=3) {
+            for(let i=0; i<count; i++){
+                particles.push(new Particle(x, y));
+            }
+        }
+
+        // 交互逻辑
+        canvas.addEventListener('mousemove', (e) => createParticles(e.x, e.y));
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            createParticles(e.touches[0].clientX, e.touches[0].clientY);
+        }, {passive: false});
+
         function handleParticles(){
+            // 开启高亮叠加模式 (Neon 效果关键)
+            ctx.globalCompositeOperation = 'lighter';
+            
             for (let i = 0; i < particles.length; i++){
                 particles[i].update();
                 particles[i].draw();
                 
-                // 连接临近粒子 (流体感的核心)
-                for (let j = i; j < particles.length; j++){
-                    const dx = particles[i].x - particles[j].x;
-                    const dy = particles[i].y - particles[j].y;
-                    const distance = Math.sqrt(dx * dx + dy * dy);
-                    
-                    if (distance < 100){
-                        ctx.beginPath();
-                        ctx.strokeStyle = particles[i].color;
-                        ctx.lineWidth = 0.2; // 极细的连接线
-                        ctx.moveTo(particles[i].x, particles[i].y);
-                        ctx.lineTo(particles[j].x, particles[j].y);
-                        ctx.stroke();
-                        ctx.closePath();
-                    }
-                }
-
                 if (particles[i].size <= 0.3){
                     particles.splice(i, 1);
                     i--;
                 }
             }
+            // 恢复默认混合模式
+            ctx.globalCompositeOperation = 'source-over';
         }
+
+        let autoX = width/2, autoY = height/2;
+        let autoAngle = 0;
 
         function animate(){
-            // 关键：不完全清除画布，而是覆盖一层半透明黑，产生拖尾效果
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.1)'; 
+            // 拖尾效果：背景透明度决定拖尾长度
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.2)'; 
             ctx.fillRect(0, 0, width, height);
             
+            if(autoMode) {
+                autoAngle += 0.1;
+                autoX = width/2 + Math.sin(autoAngle) * (width/3 * Math.cos(autoAngle*0.5));
+                autoY = height/2 + Math.cos(autoAngle) * (height/3);
+                createParticles(autoX, autoY, 2);
+                hue+=2;
+            }
+
             handleParticles();
-            hue += 2; // 颜色循环
+            hue += 0.5;
             requestAnimationFrame(animate);
         }
-
         animate();
+
+        // UI 逻辑
+        document.getElementById('clear-btn').onclick = () => {
+            particles = [];
+            ctx.fillStyle = 'black';
+            ctx.fillRect(0,0,width,height);
+        };
+
+        document.getElementById('auto-btn').onclick = () => {
+            autoMode = !autoMode;
+            document.getElementById('tips').innerText = autoMode ? "Auto Mode ON" : "Drag to Draw";
+        };
+
+        document.getElementById('fullscreen-btn').onclick = () => {
+            if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+            else if (document.exitFullscreen) document.exitFullscreen();
+        };
     </script>
 </body>
 </html>
