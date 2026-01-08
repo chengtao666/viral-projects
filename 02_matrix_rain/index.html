@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>The Matrix 2.0 - Depth Rain</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #050505; }
+        canvas { display: block; }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+
+        const katakana = 'アァカサタナハマヤャラワガザダバパイィキシチニヒミリヰギジヂビピウゥクスツヌフムユュルグズブヅプエェケセテネヘメレヱゲゼデベペオォコソトノホモヨョロヲゴゾドボポヴッン';
+        const latin = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        const nums = '0123456789';
+        const alphabet = katakana + latin + nums;
+
+        // 3D 层次配置
+        const layers = [
+            { speed: 0.5, scale: 0.8, color: '#003300', blur: 0 }, // 远景
+            { speed: 1.0, scale: 1.2, color: '#008800', blur: 0 }, // 中景
+            { speed: 2.5, scale: 2.0, color: '#00ff00', blur: 4 }  // 近景 (带辉光)
+        ];
+        
+        // 每一层都有自己的一套雨滴
+        let rainLayers = [];
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            initRain();
+        }
+
+        function initRain() {
+            rainLayers = [];
+            layers.forEach(layer => {
+                const fontSize = 16 * layer.scale;
+                const columns = Math.ceil(width / fontSize);
+                const drops = [];
+                for (let x = 0; x < columns; x++) {
+                    drops[x] = Math.random() * -100; // 随机初始高度
+                }
+                rainLayers.push({
+                    drops: drops,
+                    fontSize: fontSize,
+                    layer: layer
+                });
+            });
+        }
+
+        window.addEventListener('resize', resize);
+        resize();
+
+        function draw() {
+            // 背景淡出，制造残影
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+            ctx.fillRect(0, 0, width, height);
+
+            rainLayers.forEach(rain => {
+                const { drops, fontSize, layer } = rain;
+
+                // 设置该层的样式
+                ctx.fillStyle = layer.color;
+                ctx.font = fontSize + 'px monospace';
+                
+                // 简单的发光模拟 (Canvas Shadow) - 仅对近景开启以节省性能
+                if(layer.blur > 0) {
+                    ctx.shadowBlur = layer.blur;
+                    ctx.shadowColor = layer.color;
+                } else {
+                    ctx.shadowBlur = 0;
+                }
+
+                for (let i = 0; i < drops.length; i++) {
+                    const text = alphabet.charAt(Math.floor(Math.random() * alphabet.length));
+                    const x = i * fontSize;
+                    const y = drops[i] * fontSize;
+
+                    ctx.fillText(text, x, y);
+
+                    // 偶尔让字符变白，模拟高亮闪烁
+                    if (Math.random() > 0.99) {
+                        ctx.fillStyle = '#fff';
+                        ctx.fillText(text, x, y);
+                        ctx.fillStyle = layer.color; // 恢复绿色
+                    }
+
+                    if (y > height && Math.random() > 0.975) {
+                        drops[i] = 0;
+                    }
+
+                    drops[i] += layer.speed;
+                }
+            });
+
+            requestAnimationFrame(draw);
+        }
+
+        draw();
+    </script>
+</body>
+</html>

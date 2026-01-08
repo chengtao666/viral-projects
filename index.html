@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Viral Visual Effects</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #0a0a0a;
+            color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+        h1 {
+            font-weight: 300;
+            letter-spacing: 2px;
+            margin-bottom: 40px;
+            text-transform: uppercase;
+            background: linear-gradient(45deg, #ff00cc, #3333ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .menu {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            width: 80%;
+            max-width: 400px;
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 12px;
+            text-decoration: none;
+            color: white;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.1);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+            border-color: #00ffcc;
+        }
+        .card h2 { margin: 0; font-size: 1.2rem; font-weight: 500; }
+        .card p { margin: 5px 0 0; font-size: 0.8rem; color: #888; }
+        .arrow { font-size: 1.5rem; }
+    </style>
+</head>
+<body>
+
+    <h1>Visual Experiments</h1>
+
+    <div class="menu">
+        <a href="./01_neon_fluid/" class="card">
+            <div>
+                <h2>Neon Fluid</h2>
+                <p>解压流体 / 霓虹光绘</p>
+            </div>
+            <span class="arrow">→</span>
+        </a>
+
+        <a href="./02_matrix_rain/" class="card">
+            <div>
+                <h2>Matrix Rain 2.0</h2>
+                <p>黑客帝国 / 3D 景深代码雨</p>
+            </div>
+            <span class="arrow">→</span>
+        </a>
+
+        <a href="./03_particle_heart/" class="card">
+            <div>
+                <h2>Particle Heart</h2>
+                <p>粒子爱心 / 点击破碎重组</p>
+            </div>
+            <span class="arrow">→</span>
+        </a>
+    </div>
+
+</body>
+</html>

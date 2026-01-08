@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Neon Flow - Satisfying Visuals</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: black; }
+        canvas { display: block; filter: contrast(1.5); } /* 增加对比度，让颜色更爆 */
+        #tips {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            color: rgba(255,255,255,0.3);
+            font-family: sans-serif;
+            pointer-events: none;
+            mix-blend-mode: difference;
+        }
+    </style>
+</head>
+<body>
+    <div id="tips">Move Mouse / Touch to Paint</div>
+    <canvas id="canvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+        let particles = [];
+        let hue = 0;
+        
+        // 鼠标位置
+        let mouse = { x: undefined, y: undefined };
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // 交互监听
+        window.addEventListener('mousemove', function(e){
+            mouse.x = e.x;
+            mouse.y = e.y;
+            // 每次移动产生多个粒子
+            for(let i=0; i<5; i++){
+                particles.push(new Particle());
+            }
+        });
+
+        window.addEventListener('touchmove', function(e){
+            mouse.x = e.touches[0].clientX;
+            mouse.y = e.touches[0].clientY;
+            for(let i=0; i<5; i++){
+                particles.push(new Particle());
+            }
+        });
+
+        class Particle {
+            constructor(){
+                this.x = mouse.x;
+                this.y = mouse.y;
+                // 随机大小
+                this.size = Math.random() * 15 + 1;
+                // 随机速度 (爆发感)
+                this.speedX = Math.random() * 3 - 1.5;
+                this.speedY = Math.random() * 3 - 1.5;
+                this.color = 'hsl(' + hue + ', 100%, 50%)';
+            }
+            update(){
+                this.x += this.speedX;
+                this.y += this.speedY;
+                // 粒子慢慢变小
+                if (this.size > 0.2) this.size -= 0.1;
+            }
+            draw(){
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function handleParticles(){
+            for (let i = 0; i < particles.length; i++){
+                particles[i].update();
+                particles[i].draw();
+                
+                // 连接临近粒子 (流体感的核心)
+                for (let j = i; j < particles.length; j++){
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (distance < 100){
+                        ctx.beginPath();
+                        ctx.strokeStyle = particles[i].color;
+                        ctx.lineWidth = 0.2; // 极细的连接线
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.stroke();
+                        ctx.closePath();
+                    }
+                }
+
+                if (particles[i].size <= 0.3){
+                    particles.splice(i, 1);
+                    i--;
+                }
+            }
+        }
+
+        function animate(){
+            // 关键：不完全清除画布，而是覆盖一层半透明黑，产生拖尾效果
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.1)'; 
+            ctx.fillRect(0, 0, width, height);
+            
+            handleParticles();
+            hue += 2; // 颜色循环
+            requestAnimationFrame(animate);
+        }
+
+        animate();
+    </script>
+</body>
+</html>
